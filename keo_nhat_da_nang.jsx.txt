@@ -1,0 +1,193 @@
+import React, { useState, FormEvent } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import emailjs from 'emailjs-com';
+
+type Product = {
+  name: string;
+  price: number;
+  image: string;
+  desc?: string;
+};
+
+export default function HomePage(): JSX.Element {
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [cart, setCart] = useState<Product[]>([]);
+  const [showCart, setShowCart] = useState<boolean>(false);
+  const [showCheckout, setShowCheckout] = useState<boolean>(false);
+  const [showThankYou, setShowThankYou] = useState<boolean>(false);
+  const [formData, setFormData] = useState({ name: '', phone: '', address: '' });
+
+  const products: Product[] = [
+    { name: 'Bánh quy Peptit', price: 26000, image: '/images/peptit.png', desc: 'Bánh quy Peptit giòn tan, hương vị ngọt dịu, nhập khẩu trực tiếp từ Nhật Bản.' },
+    { name: 'Sữa Dâu & Chuối', price: 37000, image: '/images/suadauduoichuoi.png', desc: 'Sữa Dâu & Chuối thơm ngon, bổ dưỡng – kết hợp hoàn hảo giữa vị dâu tây và chuối.' },
+    { name: 'Bánh ngũ cốc năng lượng', price: 37000, image: '/images/ngucocnangluong.png', desc: 'Bánh ngũ cốc năng lượng cho ngày dài tràn đầy năng lượng, vị ngọt nhẹ dễ ăn.' },
+    { name: 'Bánh men bi 7 vị', price: 32000, image: '/images/menbi7vi.png', desc: 'Bánh men bi 7 vị nhỏ xinh, giòn tan, phù hợp cho cả trẻ em và người lớn.' },
+  ];
+
+  const addToCart = (product: Product): void => {
+    setCart((prev) => [...prev, product]);
+    // For simplicity we use alert; replace with toast for production UX.
+    alert(`${product.name} đã được thêm vào giỏ hàng!`);
+  };
+
+  const removeFromCart = (index: number): void => {
+    setCart((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+
+  const formatPrice = (price: number): string => price.toLocaleString('vi-VN') + 'đ';
+
+  const handleCheckout = (e: FormEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+
+    const templateParams = {
+      name: formData.name,
+      phone: formData.phone,
+      address: formData.address,
+      cart: cart.map((c) => `${c.name} - ${formatPrice(c.price)}`).join('\n'),
+      total: formatPrice(total),
+    };
+
+    // NOTE: Replace with your EmailJS credentials before deploying
+    // emailjs.send('YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', templateParams, 'YOUR_PUBLIC_KEY')
+    //   .then(() => { ... })
+    // For local/demo purposes we'll simulate success.
+
+    // Simulate successful send
+    setTimeout(() => {
+      setShowCheckout(false);
+      setCart([]);
+      setFormData({ name: '', phone: '', address: '' });
+      setShowThankYou(true);
+      setTimeout(() => setShowThankYou(false), 3500);
+    }, 700);
+  };
+
+  return (
+    <main className="min-h-screen bg-pink-50 text-gray-800 relative overflow-hidden">
+      <header className="text-center py-10">
+        <h1 className="text-4xl font-bold text-pink-500">Kẹo Nhật Đà Nẵng 🍬</h1>
+        <p className="text-lg mt-2 text-gray-600">Chuyên bánh kẹo Nhật chính hãng, ngọt ngào như mùa xuân Kyoto</p>
+      </header>
+
+      <section className="max-w-6xl mx-auto px-6 pb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {products.map((p, index) => (
+            <motion.article key={index} className="bg-white rounded-2xl shadow-md hover:shadow-lg transition p-4 flex flex-col items-center" whileHover={{ scale: 1.03 }}>
+              <motion.div className="w-40 h-40 mb-3 rounded-xl overflow-hidden bg-gray-100 flex items-center justify-center cursor-pointer" onClick={() => setSelectedProduct(p)}>
+                <img src={p.image} alt={p.name} className="object-cover w-full h-full" onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.png'; }} />
+              </motion.div>
+              <h3 className="text-lg font-semibold text-center mb-1">{p.name}</h3>
+              <p className="text-pink-500 font-bold mb-3">{formatPrice(p.price)}</p>
+              <div className="flex gap-3">
+                <button onClick={() => setSelectedProduct(p)} className="bg-pink-400 hover:bg-pink-500 text-white rounded-full px-4 py-2">Xem nhanh</button>
+                <button onClick={() => addToCart(p)} className="bg-green-400 hover:bg-green-500 text-white rounded-full px-4 py-2">Thêm vào giỏ</button>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      </section>
+
+      {/* Quick view modal */}
+      <AnimatePresence>
+        {selectedProduct && (
+          <motion.div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setSelectedProduct(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="bg-white rounded-3xl shadow-2xl w-80 p-6 relative" onClick={(e) => e.stopPropagation()} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ duration: 0.3 }}>
+              <button className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-xl" onClick={() => setSelectedProduct(null)}>×</button>
+              <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-48 object-cover rounded-2xl mb-4" />
+              <h2 className="text-xl font-semibold text-center text-pink-500 mb-2">{selectedProduct.name}</h2>
+              <p className="text-center text-gray-600 mb-3">{selectedProduct.desc}</p>
+              <p className="text-center text-pink-600 font-bold text-lg mb-4">{formatPrice(selectedProduct.price)}</p>
+              <motion.button onClick={() => addToCart(selectedProduct)} whileTap={{ scale: 0.95 }} className="bg-green-400 hover:bg-green-500 text-white w-full py-2 rounded-full mb-2">Thêm vào giỏ</motion.button>
+              <motion.button whileTap={{ scale: 0.95 }} className="bg-pink-400 hover:bg-pink-500 text-white w-full py-2 rounded-full">Mua ngay</motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Cart modal */}
+      <AnimatePresence>
+        {showCart && (
+          <motion.div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowCart(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="bg-white rounded-3xl shadow-2xl w-96 max-h-[80vh] overflow-y-auto p-6 relative" onClick={(e) => e.stopPropagation()} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ duration: 0.3 }}>
+              <button className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-xl" onClick={() => setShowCart(false)}>×</button>
+              <h2 className="text-xl font-semibold text-center text-pink-500 mb-4">🛒 Giỏ hàng</h2>
+              {cart.length === 0 ? (
+                <p className="text-center text-gray-500">Chưa có sản phẩm nào trong giỏ.</p>
+              ) : (
+                <>
+                  <ul className="space-y-3">
+                    {cart.map((item, index) => (
+                      <li key={index} className="flex items-center justify-between bg-pink-50 p-3 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <img src={item.image} alt={item.name} className="w-12 h-12 rounded-md object-cover" />
+                          <div>
+                            <p className="font-semibold text-gray-700">{item.name}</p>
+                            <p className="text-pink-500 text-sm">{formatPrice(item.price)}</p>
+                          </div>
+                        </div>
+                        <button onClick={() => removeFromCart(index)} className="text-red-500 hover:text-red-700">×</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-6 text-center border-t pt-4">
+                    <p className="text-lg font-semibold mb-3">Tổng cộng: <span className="text-pink-600">{formatPrice(total)}</span></p>
+                    <button onClick={() => { setShowCheckout(true); setShowCart(false); }} className="bg-green-400 hover:bg-green-500 text-white px-6 py-2 rounded-full">Thanh toán</button>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Checkout modal */}
+      <AnimatePresence>
+        {showCheckout && (
+          <motion.div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowCheckout(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.form onSubmit={handleCheckout} className="bg-white rounded-3xl shadow-2xl w-96 p-6 relative" onClick={(e) => e.stopPropagation()} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ duration: 0.3 }}>
+              <button className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 text-xl" onClick={() => setShowCheckout(false)} type="button">×</button>
+              <h2 className="text-xl font-semibold text-center text-pink-500 mb-4">Thông tin thanh toán</h2>
+
+              <input type="text" placeholder="Họ và tên" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="w-full border rounded-lg p-2 mb-3" />
+              <input type="tel" placeholder="Số điện thoại" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required className="w-full border rounded-lg p-2 mb-3" />
+              <textarea placeholder="Địa chỉ giao hàng" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} required className="w-full border rounded-lg p-2 mb-4" />
+
+              <button type="submit" className="bg-green-500 hover:bg-green-600 text-white w-full py-2 rounded-full">Gửi đơn hàng</button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Thank you popup */}
+      <AnimatePresence>
+        {showThankYou && (
+          <motion.div className="fixed inset-0 flex items-center justify-center pointer-events-none z-50">
+            <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} className="bg-white rounded-xl shadow-lg p-6 text-center pointer-events-auto">
+              <h3 className="text-xl font-bold text-pink-500 mb-2">Đơn hàng đã gửi thành công 🎉</h3>
+              <p className="text-gray-600">Cảm ơn bạn! Chúng tôi sẽ liên hệ lại sớm.</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <footer className="bg-pink-100 text-center py-6 mt-10">
+        <p className="font-semibold text-gray-700">Kẹo Nhật Đà Nẵng</p>
+        <p>Chung cư Bầu Tràm – Liên Chiểu – Đà Nẵng</p>
+        <p>📞 0971 278 694 | ✉️ nhattannguyen85@gmail.com</p>
+        <div className="mt-4 flex justify-center gap-6">
+          <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-medium hover:underline">Facebook</a>
+          <a href="https://maps.app.goo.gl/8M8n9a7W3" target="_blank" rel="noopener noreferrer" className="text-green-600 font-medium hover:underline">Xem bản đồ</a>
+        </div>
+      </footer>
+
+      <a href="https://m.me/nhattannguyen85" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 right-6 bg-blue-500 hover:bg-blue-600 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg z-50">💬</a>
+
+      <motion.div onClick={() => setShowCart(true)} className="fixed bottom-6 left-6 bg-pink-500 hover:bg-pink-600 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg z-50 cursor-pointer" whileHover={{ scale: 1.1 }}>
+        🛒
+        {cart.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-xs rounded-full px-2 py-0.5">{cart.length}</span>}
+      </motion.div>
+    </main>
+  );
+}
